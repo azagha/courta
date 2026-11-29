@@ -24,3 +24,37 @@ def get_facility_by_id(facility_id):
     connection.close()
 
     return facility
+
+def create_facility(facility):
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    data = facility.model_dump()
+
+    query = """
+        INSERT INTO facilities
+        (name, description, city, latitude, longitude, opening_time, closing_time)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+    """
+
+    values = (
+        data["name"],
+        data["description"],
+        data["city"],
+        data["latitude"],
+        data["longitude"],
+        data["opening_time"],
+        data["closing_time"]
+    )
+
+    cursor.execute(query, values)
+    connection.commit()
+
+    facility_id = cursor.lastrowid
+
+    cursor.close()
+    connection.close()
+
+    return facility_id
+
+
