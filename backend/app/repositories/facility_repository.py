@@ -11,3 +11,16 @@ def get_all_facilities():
     connection.close()
 
     return facilities
+
+def get_facility_by_id(facility_id):
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute("SELECT *FROM facilities WHERE facility_id = %s", (facility_id,))
+
+    facility = cursor.fetchone()
+
+    cursor.close()
+    connection.close()
+
+    return facility
