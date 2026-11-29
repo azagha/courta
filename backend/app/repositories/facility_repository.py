@@ -1,0 +1,13 @@
+from app.config.database import get_db_connection
+
+def get_all_facilities():
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    cursor.execute("SELECT *FROM facilities")
+
+    facilities = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return facilities
