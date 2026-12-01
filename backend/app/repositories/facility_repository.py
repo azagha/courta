@@ -57,4 +57,69 @@ def create_facility(facility):
 
     return facility_id
 
+def update_facility(facility_id, facility):
+    connection = get_db_connection()
+    cursor = connection.cursor()
 
+    data = facility.model_dump()
+
+    query = """
+        UPDATE facilities
+        SET name = %s,
+            description = %s,
+            city = %s,
+            latitude = %s,
+            longitude = %s,
+            opening_time = %s,
+            closing_time = %s
+        WHERE facility_id = %s
+    """
+
+    values = (
+        data["name"],
+        data["description"],
+        data["city"],
+        data["latitude"],
+        data["longitude"],
+        data["opening_time"],
+        data["closing_time"],
+        facility_id
+    )
+
+    cursor.execute(query, values)
+    connection.commit()
+
+    updated_rows = cursor.rowcount
+    if updated_rows == 0:
+        cursor.execute(
+            "SELECT facility_id FROM facilities WHERE facility_id = %s",
+            (facility_id,)
+        )
+        facility_exists = cursor.fetchone() is not None
+    else:
+        facility_exists = True
+    
+
+    cursor.close()
+    connection.close()
+    return facility_exists
+    
+def delete_facility(facility_id):
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    query = """
+        DELETE FROM facilities
+        WHERE facility_id = %s
+    """
+
+    cursor.execute(query, (facility_id,))
+
+    deleted_rows = cursor.rowcount
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return deleted_rows > 0
