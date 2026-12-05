@@ -1,18 +1,7 @@
-const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
+import { request } from './client'
 
-async function get(path, signal) {
-  const response = await fetch(apiBase + path, {
-    method: 'GET',
-    signal,
-    headers: { Accept: 'application/json' },
-  })
-
-  if (!response.ok) {
-    const error = new Error('Could not load facility data.')
-    error.status = response.status
-    throw error
-  }
-  return response.json()
+function get(path, signal) {
+  return request(path, { signal, errorMessage: 'Could not load facility data.' })
 }
 
 export async function getFacilities(signal) {

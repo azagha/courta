@@ -4,6 +4,7 @@ import useFacilities from '../api/useFacilities'
 import { FacilityPhoto } from '../components/FacilityCard'
 import FacilityMap from '../components/FacilityMap'
 import RequestStatus from '../components/RequestStatus'
+import { useAuth } from '../auth/AuthProvider'
 
 function formatTime(value) {
   // FastAPI can serialize a MySQL TIME as seconds or as a clock string.
@@ -20,6 +21,7 @@ function formatTime(value) {
 }
 
 function FacilityContent({ facility }) {
+  const { status } = useAuth()
   const opening = formatTime(facility.opening_time)
   const closing = formatTime(facility.closing_time)
 
@@ -36,6 +38,11 @@ function FacilityContent({ facility }) {
         <div><dt>City</dt><dd>{facility.city}</dd></div>
         <div><dt>Opening hours</dt><dd>{opening && closing ? opening + ' – ' + closing : 'Unavailable'}</dd></div>
       </dl>
+      <div className="facility-booking">
+        <Link className="button primary" to="book">
+          {status === 'signedOut' ? 'Sign in to book' : 'Book a court'}
+        </Link>
+      </div>
       <section className="detail-section">
         <h2 className="accent">About this facility</h2>
         <p>{facility.description?.trim() || 'No description is available.'}</p>
@@ -49,6 +56,28 @@ function FacilityContent({ facility }) {
         />
       </section>
     </>
+  )
+}
+
+export function FacilityBooking() {
+  const { id } = useParams()
+  const facility = useFacilities(id)
+  const details = '/facilities/' + encodeURIComponent(id)
+
+  return (
+    <section className="page-heading">
+      {facility.error?.status === 404 ? <h1>Facility not found</h1> : (
+        <RequestStatus {...facility}>
+          {facility.data && (
+            <>
+              <h1 className="accent">Book a court</h1>
+              <p>Online booking for {facility.data.name} is currently unavailable.</p>
+            </>
+          )}
+        </RequestStatus>
+      )}
+      <Link className="button secondary action-back" to={details}>Back to facility</Link>
+    </section>
   )
 }
 
