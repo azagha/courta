@@ -5,6 +5,8 @@ import '@fontsource-variable/inter'
 import App from './App'
 import { AuthProvider } from './auth/AuthProvider'
 import './styles.css'
+import './motion/motion.css'
+import './features.css'
 
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>

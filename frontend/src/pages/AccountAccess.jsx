@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { authFormError, loginFields, readAuthForm, registrationFields } from '../auth/forms'
 import { SessionStatus } from '../auth/RequireAuth'
 import AuthField from '../components/AuthField'
+import { CourtLoader } from '../motion/CourtLoader'
 
 export default function AccountAccess({ signingUp }) {
   const auth = useAuth()
@@ -18,11 +19,17 @@ export default function AccountAccess({ signingUp }) {
   return (
     <section className={`auth-layout${signingUp ? ' auth-registration' : ''}`} aria-labelledby="auth-title">
       <div className="auth-photo">
-        <img src={signingUp ? '/images/padel.png' : '/images/court-backdrop.png'} alt="" />
+        <img
+          src={signingUp ? '/images/padel.webp' : '/images/court-backdrop.webp'}
+          srcSet={signingUp
+            ? '/images/padel-768.webp 768w, /images/padel.webp 1728w'
+            : '/images/court-backdrop-768.webp 768w, /images/court-backdrop.webp 1440w'}
+          sizes="(max-width: 760px) 100vw, 50vw"
+          alt=""
+        />
         {signingUp && (
           <div className="auth-photo-copy">
             <p>More than a court.<br />Your next game.</p>
-            <p>Book. Play. Connect.</p>
           </div>
         )}
       </div>
@@ -108,15 +115,18 @@ function AccountForm({ signingUp, state }) {
 
   const alternate = signingUp ? '/login' : '/register'
   const alternateState = { returnTo: state?.returnTo }
+  const alternateLink = (
+    <p className="auth-alternate">
+      {signingUp ? 'Already have an account?' : 'New to COURTA?'}{' '}
+      <Link className="text-link" to={alternate} state={alternateState}>
+        {signingUp ? 'Sign in' : 'Create an account'}
+      </Link>
+    </p>
+  )
 
   return (
     <>
-      {signingUp && (
-        <nav className="auth-choice" aria-label="Account access">
-          <span className="button primary" aria-current="page">Sign up</span>
-          <Link className="button auth-secondary" to={alternate} state={alternateState}>Sign in</Link>
-        </nav>
-      )}
+      {signingUp && alternateLink}
       {!signingUp && state?.registered && (
         <p className="auth-notice" role="status">Account created successfully. Sign in to continue.</p>
       )}
@@ -131,12 +141,11 @@ function AccountForm({ signingUp, state }) {
           ))}
         </div>
         <button className="button primary auth-submit" disabled={pending}>
+          {pending && <CourtLoader />}
           {signingUp ? (pending ? 'Creating account…' : 'Create account') : (pending ? 'Signing in…' : 'Sign in')}
         </button>
       </form>
-      <Link className="auth-alternate text-link" to={alternate} state={alternateState}>
-        {signingUp ? 'Already have an account? Sign in' : 'Create an account'}
-      </Link>
+      {!signingUp && alternateLink}
     </>
   )
 }

@@ -1,15 +1,17 @@
 import React from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { matchPath, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from './AuthProvider'
+import { LoadingStatus } from '../motion/CourtLoader'
+import { ProfileSkeleton } from '../components/Skeleton'
 
 export function returnDestination({ pathname, search, hash }) {
   return pathname + search + hash
 }
 
-export function SessionStatus() {
+export function SessionStatus({ placeholder } = {}) {
   const { status, restoreSession, logout } = useAuth()
 
-  if (status === 'checking') return <p className="auth-session-status" role="status">Checking your session…</p>
+  if (status === 'checking') return placeholder ?? <LoadingStatus className="auth-session-status">Checking your session…</LoadingStatus>
 
   return (
     <div className="auth-session-status">
@@ -28,5 +30,5 @@ export default function RequireAuth({ entry = '/login' }) {
   if (status === 'signedOut') {
     return <Navigate to={expired ? '/login' : entry} state={{ returnTo: returnDestination(location) }} replace />
   }
-  return <SessionStatus />
+  return <SessionStatus placeholder={matchPath('/profile', location.pathname) ? <ProfileSkeleton /> : undefined} />
 }

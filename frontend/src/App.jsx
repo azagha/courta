@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthProvider'
 import RequireAuth, { returnDestination } from './auth/RequireAuth'
@@ -7,6 +7,8 @@ import Home from './pages/Home'
 import Explore from './pages/Explore'
 import FacilityDetails, { FacilityBooking } from './pages/FacilityDetails'
 import Profile from './pages/Profile'
+import Welcome from './pages/Welcome'
+import CourtaIntro, { claimIntro } from './motion/CourtaIntro'
 
 function SiteHeader() {
   const { status, restoreSession } = useAuth()
@@ -31,28 +33,19 @@ function SiteHeader() {
   )
 }
 
-function AuthHeader({ signingUp }) {
-  const { state } = useLocation()
-  const { status } = useAuth()
+function AuthHeader() {
   return (
     <header className="auth-header wrap">
       <Link to="/" className="wordmark">COURTA</Link>
-      {signingUp && (
-        <>
-          <Link className="auth-home-link" to="/"><span aria-hidden="true">← </span>Back to home</Link>
-          {status === 'signedOut' && (
-            <Link className="button primary auth-mobile-link" to="/login" state={{ returnTo: state?.returnTo }}>Sign in</Link>
-          )}
-        </>
-      )}
+      <Link className="auth-home-link" to="/"><span aria-hidden="true">←</span> Back to home</Link>
     </header>
   )
 }
 
 function UnavailableAction({ title, message, backTo = '/', backLabel = 'Back to home' }) {
   return (
-    <section className="page-heading">
-      <h1 className="accent">{title}</h1>
+    <section className="state-page panel">
+      <h1>{title}</h1>
       <p>{message}</p>
       <Link className="button secondary action-back" to={backTo}>{backLabel}</Link>
     </section>
@@ -61,23 +54,64 @@ function UnavailableAction({ title, message, backTo = '/', backLabel = 'Back to 
 
 export default function App() {
   const { pathname } = useLocation()
-  const main = React.useRef(null)
+  const main = useRef(null)
+  const previousPath = useRef(pathname)
   const path = pathname.replace(/\/+$/, '').toLowerCase()
   const signingUp = path === '/register'
   const accessPage = signingUp || path === '/login'
+  const isHome = path === ''
+  const [intro, setIntro] = useState('pending')
+  const introChecked = useRef(false)
+  const focusAfterIntro = useRef(false)
+  const introActive = isHome && intro === 'playing'
+  const waitingForIntro = isHome && intro !== 'done'
+
+  const finishIntro = useCallback(() => setIntro('done'), [])
+
+  useLayoutEffect(() => {
+    if (!isHome) {
+      if (introChecked.current) finishIntro()
+      return
+    }
+    // The ref survives StrictMode's setup/cleanup pass without claiming twice.
+    if (introChecked.current) return
+    introChecked.current = true
+    setIntro(claimIntro() ? 'playing' : 'done')
+  }, [isHome, finishIntro])
 
   useEffect(() => {
-    window.scrollTo(0, 0)
+    if (waitingForIntro || !focusAfterIntro.current) return
+    focusAfterIntro.current = false
     main.current?.focus({ preventScroll: true })
-  }, [pathname])
+  }, [waitingForIntro])
+
+  useEffect(() => {
+    if (previousPath.current === pathname) return
+    previousPath.current = pathname
+    window.scrollTo(0, 0)
+    if (waitingForIntro) {
+      focusAfterIntro.current = true
+      return
+    }
+    main.current?.focus({ preventScroll: true })
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const animation = main.current?.animate?.([
+      { opacity: 0.65, transform: 'translateY(7px)' },
+      { opacity: 1, transform: 'translateY(0)' },
+    ], { duration: 240, easing: 'cubic-bezier(.22, 1, .36, 1)' })
+    return () => animation?.cancel()
+  }, [pathname, waitingForIntro])
 
   return (
-    <div className={`site${accessPage ? ' auth-site' : ''}${signingUp ? ' auth-site-registration' : ''}`}>
+    <div className={`site${accessPage ? ' auth-site' : ''}`} inert={waitingForIntro}>
+      {introActive && <CourtaIntro onComplete={finishIntro} />}
       <a className="skip-link" href="#main">Skip to content</a>
-      {accessPage ? <AuthHeader signingUp={signingUp} /> : <SiteHeader />}
+      {accessPage ? <AuthHeader /> : <SiteHeader />}
       <main id="main" className="wrap" ref={main} tabIndex={-1}>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Home introActive={waitingForIntro} />} />
+          <Route path="/welcome" element={<Welcome />} />
           <Route path="/facilities" element={<Explore />} />
           <Route path="/facilities/:id" element={<FacilityDetails />} />
           <Route path="/login" element={<AccountAccess key="login" signingUp={false} />} />
@@ -95,21 +129,22 @@ export default function App() {
             } />
           </Route>
           <Route path="*" element={
-            <section className="page-heading">
-              <h1>Page not found</h1>
-              <Link className="text-link" to="/">Back to home</Link>
-            </section>
+            <UnavailableAction title="Page not found" message="This page may have moved or the address may be incorrect." />
           } />
         </Routes>
       </main>
       {accessPage ? (
         <footer className="auth-footer wrap">
-          <small>© {new Date().getFullYear()} COURTA{signingUp && <span>. All rights reserved.</span>}</small>
+          <small>© {new Date().getFullYear()} COURTA</small>
         </footer>
       ) : (
         <footer className="site-footer wrap">
           <Link to="/" className="wordmark">COURTA</Link>
-          <small>© {new Date().getFullYear()} COURTA. All rights reserved.</small>
+          <nav aria-label="Footer">
+            <Link to="/welcome">About COURTA</Link>
+            <Link to="/facilities">Explore courts</Link>
+          </nav>
+          <small>© {new Date().getFullYear()} COURTA</small>
         </footer>
       )}
     </div>

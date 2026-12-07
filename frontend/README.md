@@ -25,7 +25,7 @@ The frontend uses Vite's `/api` proxy for public facility requests and `/auth/lo
 
 ## Test the flows
 
-1. Open Home and browse a facility while signed out. Choose **Sign in to book**, then **Create an account**.
+1. Open Home and browse a facility while signed out. Choose **Sign in for booking details**, then **Create an account**.
 2. Use a disposable username, email and phone number to register. Check an invalid field and mismatched passwords first. After a successful registration, the sign-in page shows a confirmation. Register again using one saved identifier at a time to check the duplicate messages.
 3. Try the wrong password, then sign in with the correct one. The app returns to the booking route. Open **My profile** to verify the account details, then refresh the page and confirm the session is restored.
 4. Sign out from the profile. Visiting `/profile` or `/reservations` while signed out should open sign-in. Visiting `/matches/123/join` while signed out should open registration. Signing in after either redirect returns to the requested destination.

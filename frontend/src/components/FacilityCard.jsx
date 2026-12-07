@@ -1,10 +1,12 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import MotionCard from '../motion/MotionCard'
 
 const photoByName = new Map([
   ['alameed community park', 'alameed'],
   ['dna badminton', 'badminton'],
   ['padel arena jo', 'padel'],
+  ['wepadel', 'wepadel'],
   ['wepadeljo', 'wepadel'],
   ['tennispro jordan', 'tennispro'],
   ['project padel', 'project-padel'],
@@ -13,13 +15,29 @@ const photoByName = new Map([
   ['naffa tennis academy', 'naffa'],
 ])
 
-export function FacilityPhoto({ name }) {
-  const venuePhoto = photoByName.get(name.trim().toLowerCase())
-  const photo = venuePhoto || 'tennis'
+const samplePhotos = ['tennis', 'naffa', 'badminton', 'court-backdrop']
+
+export function facilityPath(facility) {
+  return '/facilities/' + encodeURIComponent(facility.facility_id)
+}
+
+export function FacilityPhoto({ facility, eager = false }) {
+  const name = facility.name.trim().toLowerCase()
+  const venuePhoto = photoByName.get(name)
+  // Choose a stable sample across lists and details, even when filters change.
+  const sampleIndex = [...String(facility.facility_id ?? name)].reduce(
+    (index, character) => (index * 31 + character.codePointAt(0)) % samplePhotos.length, 0,
+  )
+  const photo = venuePhoto || samplePhotos[sampleIndex]
 
   return (
     <div className="facility-photo">
-      <img src={'/images/' + photo + '.png'} alt="" />
+      <img
+        src={'/images/' + photo + '.webp'}
+        alt=""
+        loading={eager ? 'eager' : 'lazy'}
+        fetchPriority={eager ? 'high' : undefined}
+      />
       <span className="photo-label">
         {venuePhoto ? 'Illustrative photo' : 'Sample court photo'}
       </span>
@@ -27,21 +45,22 @@ export function FacilityPhoto({ name }) {
   )
 }
 
-export default function FacilityCard({ facility }) {
+export default function FacilityCard({ facility, index, mapAction }) {
   return (
-    <article className="facility-card panel">
-      <FacilityPhoto name={facility.name} />
+    <MotionCard className="facility-card" surfaceClassName="panel" index={index}>
+      <FacilityPhoto facility={facility} />
       <div className="facility-card-body">
         <h3>{facility.name}</h3>
-        <p>{facility.city}</p>
+        {facility.city && <p className="with-location"><span className="location-pin" aria-hidden="true" />{facility.city}</p>}
         <Link
-          className="button secondary"
-          to={'/facilities/' + facility.facility_id}
+          className="facility-card-link"
+          to={facilityPath(facility)}
           aria-label={'View facility: ' + facility.name}
         >
-          View facility
+          View facility <span className="motion-arrow" aria-hidden="true">→</span>
         </Link>
+        {mapAction}
       </div>
-    </article>
+    </MotionCard>
   )
 }

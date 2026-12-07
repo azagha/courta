@@ -1,13 +1,27 @@
 import React from 'react'
+import { LoadingStatus } from '../motion/CourtLoader'
 
-export default function RequestStatus({ loading, error, retry, children }) {
-  if (loading) return <p className="status panel" role="status">Loading facilities…</p>
+export function StatusPanel({ title, message, children, error = false }) {
+  return (
+    <div className="status panel">
+      <div role={error ? 'alert' : 'status'}>
+        <p className="status-title">{title}</p>
+        {message && <p>{message}</p>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+export default function RequestStatus({ loading, error, retry, children, placeholder }) {
+  if (loading) {
+    return placeholder ?? <LoadingStatus>Finding your court…</LoadingStatus>
+  }
   if (error) {
     return (
-      <div className="status panel">
-        <p role="alert">Could not load facility data. Check that the COURTA API is running.</p>
-        <button className="button secondary" onClick={retry}>Try again</button>
-      </div>
+      <StatusPanel title="We couldn’t load the facilities" message="Check your connection and try again." error>
+        <button className="button secondary" type="button" onClick={retry}>Try again</button>
+      </StatusPanel>
     )
   }
   return children

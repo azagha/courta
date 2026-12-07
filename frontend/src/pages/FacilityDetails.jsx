@@ -5,6 +5,8 @@ import { FacilityPhoto } from '../components/FacilityCard'
 import FacilityMap from '../components/FacilityMap'
 import RequestStatus from '../components/RequestStatus'
 import { useAuth } from '../auth/AuthProvider'
+import useScrollReveal from '../motion/useScrollReveal'
+import { BookingSkeleton, FacilityDetailSkeleton } from '../components/Skeleton'
 
 function formatTime(value) {
   // FastAPI can serialize a MySQL TIME as seconds or as a clock string.
@@ -22,35 +24,50 @@ function formatTime(value) {
 
 function FacilityContent({ facility }) {
   const { status } = useAuth()
+  const location = useScrollReveal()
   const opening = formatTime(facility.opening_time)
   const closing = formatTime(facility.closing_time)
+  const hours = opening && closing ? opening + ' – ' + closing : 'Unavailable'
 
   return (
     <>
       <div className="detail-heading">
-        <h1 className="accent">{facility.name}</h1>
-        <p>{facility.city}</p>
+        <h1>{facility.name}</h1>
+        {facility.city && <p className="with-location"><span className="location-pin" aria-hidden="true" />{facility.city}</p>}
       </div>
-      <div className="detail-photo">
-        <FacilityPhoto name={facility.name} />
+      <div className="detail-layout">
+        <div className="detail-photo">
+          <FacilityPhoto facility={facility} eager />
+        </div>
+        <div className="detail-summary">
+          <aside className="facility-booking panel" aria-labelledby="visit-title">
+            <h2 id="visit-title">Plan your visit</h2>
+            <dl className="detail-facts">
+              {facility.city && <div><dt>Location</dt><dd>{facility.city}</dd></div>}
+              <div>
+                <dt>Opening hours</dt>
+                <dd>{hours}</dd>
+                {opening && closing && closing < opening && <dd className="hours-note">Closes the next day</dd>}
+              </div>
+            </dl>
+            <div className="booking-action">
+              <p id="booking-status">Online booking is currently unavailable.</p>
+              <Link className="button primary" to="book" aria-describedby="booking-status">
+                {status === 'signedOut' ? 'Sign in for booking details' : 'Booking information'} <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </aside>
+          <section className="detail-section detail-about panel" aria-labelledby="facility-about">
+            <h2 id="facility-about">About this facility</h2>
+            <p>{facility.description?.trim() || 'No description is available.'}</p>
+          </section>
+        </div>
       </div>
-      <dl className="detail-facts panel">
-        <div><dt>City</dt><dd>{facility.city}</dd></div>
-        <div><dt>Opening hours</dt><dd>{opening && closing ? opening + ' – ' + closing : 'Unavailable'}</dd></div>
-      </dl>
-      <div className="facility-booking">
-        <Link className="button primary" to="book">
-          {status === 'signedOut' ? 'Sign in to book' : 'Book a court'}
-        </Link>
-      </div>
-      <section className="detail-section">
-        <h2 className="accent">About this facility</h2>
-        <p>{facility.description?.trim() || 'No description is available.'}</p>
-      </section>
-      <section className="detail-section">
-        <h2 className="accent">Location</h2>
+      <section className="detail-section detail-location" aria-labelledby="location-title" ref={location}>
+        <h2 className="section-title" id="location-title">Location</h2>
         <FacilityMap
           name={facility.name}
+          city={facility.city}
           latitude={facility.latitude}
           longitude={facility.longitude}
         />
@@ -65,12 +82,12 @@ export function FacilityBooking() {
   const details = '/facilities/' + encodeURIComponent(id)
 
   return (
-    <section className="page-heading">
+    <section className="state-page panel">
       {facility.error?.status === 404 ? <h1>Facility not found</h1> : (
-        <RequestStatus {...facility}>
+        <RequestStatus {...facility} placeholder={<BookingSkeleton />}>
           {facility.data && (
             <>
-              <h1 className="accent">Book a court</h1>
+              <h1>Booking information</h1>
               <p>Online booking for {facility.data.name} is currently unavailable.</p>
             </>
           )}
@@ -92,14 +109,18 @@ function FacilityDetailsRequest({ id }) {
   return (
     <div className="detail-page">
       <nav className="breadcrumbs" aria-label="Breadcrumb">
-        <Link to="/facilities">Explore courts</Link>
+        <Link to="/facilities"><span aria-hidden="true">←</span> Explore courts</Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">Facility details</span>
       </nav>
       {facility.error?.status === 404 ? (
-        <h1>Facility not found</h1>
+        <section className="state-page panel">
+          <h1>Facility not found</h1>
+          <p>This facility may have been removed from the directory.</p>
+          <Link className="button secondary action-back" to="/facilities">Browse courts</Link>
+        </section>
       ) : (
-        <RequestStatus {...facility}>
+        <RequestStatus {...facility} placeholder={<FacilityDetailSkeleton />}>
           {facility.data && <FacilityContent facility={facility.data} />}
         </RequestStatus>
       )}

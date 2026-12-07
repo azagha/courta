@@ -5,12 +5,15 @@ export default function CitySelect({ facilities = [], value, onChange }) {
   if (value && !cities.includes(value)) cities.push(value)
 
   return (
-    <label className="city-select">
-      <span>Location</span>
-      <select id="city" value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">All cities</option>
-        {cities.map((city) => <option key={city} value={city}>{city}</option>)}
-      </select>
+    <label className="select-field city-select">
+      <span className="location-pin" aria-hidden="true" />
+      <span className="select-content">
+        <span className="field-label">Location</span>
+        <select value={value} onChange={(event) => onChange(event.target.value)}>
+          <option value="">All cities</option>
+          {cities.map((city) => <option key={city} value={city}>{city}</option>)}
+        </select>
+      </span>
     </label>
   )
 }

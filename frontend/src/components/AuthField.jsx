@@ -17,7 +17,7 @@ export default function AuthField({ name, field, error, disabled }) {
           name={name}
           type={visible ? 'text' : type}
           autoComplete={autoComplete}
-          placeholder={placeholder}
+          placeholder={autoComplete === 'new-password' ? undefined : placeholder}
           required={!optional}
           readOnly={disabled}
           aria-invalid={error ? true : undefined}
