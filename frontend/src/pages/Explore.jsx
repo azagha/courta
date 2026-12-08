@@ -1,22 +1,38 @@
 import React from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import useFacilities from '../api/useFacilities'
+import useSports from '../api/useSports'
 import FacilityCard from '../components/FacilityCard'
 import RequestStatus, { StatusPanel } from '../components/RequestStatus'
 import CitySelect from '../components/CitySelect'
+import SportSelect from '../components/SportSelect'
 import DiscoveryMap from '../components/DiscoveryMap'
 import { FacilityCardsSkeleton } from '../components/Skeleton'
+import { parseSportId } from '../components/sportPresentation'
 import useScrollReveal from '../motion/useScrollReveal'
 
-export default function Explore() {
-  const facilities = useFacilities()
-  const resultsHeading = useScrollReveal()
+export default function Explore({ sport }) {
+  return sport ? <ExploreResults sport={sport} /> : <ExploreDirectory />
+}
+
+function ExploreDirectory() {
+  const sports = useSports()
+  return <ExploreResults sports={sports} />
+}
+
+function ExploreResults({ sport, sports }) {
   const [params, setParams] = useSearchParams()
+  const sportId = sport?.sport_id ?? parseSportId(params.get('sport_id'))
+  const selectedSport = sport ?? sports?.data?.find(({ sport_id }) => sport_id === sportId)
+  const facilities = useFacilities(undefined, { sportId })
+  const resultsHeading = useScrollReveal()
   const city = params.get('city') || ''
   const sort = params.get('sort') || ''
   const mapView = params.get('view') === 'map'
   const list = facilities.data || []
   const visible = list.filter((facility) => !city || facility.city === city)
+  const noCityMatches = city && list.length > 0
+  const hasFilters = city || sort || (sports && params.has('sport_id'))
 
   function setFilter(key, value) {
     const next = new URLSearchParams(params)
@@ -29,6 +45,7 @@ export default function Explore() {
     const next = new URLSearchParams(params)
     next.delete('city')
     next.delete('sort')
+    if (sports) next.delete('sport_id')
     setParams(next, { replace: true })
   }
 
@@ -48,14 +65,22 @@ export default function Explore() {
 
   return (
     <section className="explore-page" aria-labelledby="explore-title">
+      {sport && (
+        <nav className="breadcrumbs" aria-label="Breadcrumb">
+          <Link to="/sports"><span aria-hidden="true">←</span> Explore sports</Link>
+        </nav>
+      )}
       <div className="explore-intro">
         <div className="page-heading">
-          <h1 id="explore-title">Find your next court</h1>
-          <p>Browse racket sports facilities across Jordan.</p>
+          <h1 id="explore-title">{sport ? `${sport.name} courts` : 'Find your next court'}</h1>
+          <p>{sport ? `Find facilities with active ${sport.name.toLowerCase()} courts.`
+            : 'Browse racket sports facilities across Jordan.'}</p>
         </div>
       </div>
-      <div className="filter-bar panel" role="group" aria-label="Court filters">
+      <div className={`filter-bar panel${sports ? ' filter-bar-sports' : ''}`} role="group" aria-label="Court filters">
         <CitySelect facilities={list} value={city} onChange={(value) => setFilter('city', value)} />
+        {sports && <SportSelect sports={sports.data} sportId={sportId} loading={sports.loading}
+          onChange={(value) => setFilter('sport_id', value)} />}
         <label className="select-field sort-select">
           <span className="select-content">
             <span className="field-label">Sort by</span>
@@ -66,7 +91,15 @@ export default function Explore() {
             </select>
           </span>
         </label>
-        {(city || sort) && <button className="text-link filter-reset" type="button" onClick={clearFilters}>Clear filters</button>}
+        {hasFilters && <button className="text-link filter-reset" type="button" onClick={clearFilters}>Clear filters</button>}
+        {sports?.loading && <p className="visually-hidden" role="status">Loading sports…</p>}
+        {sports?.error && (
+          <div className="sport-filter-status">
+            <p role="alert">We couldn’t load the sports.</p>
+            <button className="button secondary" type="button" onClick={sports.retry}>Retry sports</button>
+          </div>
+        )}
+        {sports?.data?.length === 0 && <p className="sport-filter-status" role="status">No sports are listed yet.</p>}
       </div>
       <div className="results-heading" ref={resultsHeading}>
         <h2 className="section-title">Court results</h2>
@@ -86,19 +119,25 @@ export default function Explore() {
       </div>
       <RequestStatus {...facilities} placeholder={<FacilityCardsSkeleton mapView={mapView} />}>
         {visible.length ? (
-          mapView ? <DiscoveryMap key={city} facilities={visible} /> : <div className="card-grid">
-            {visible.map((facility, index) => <FacilityCard key={facility.facility_id} facility={facility} index={index} />)}
+          mapView ? <DiscoveryMap key={`${sportId ?? ''}:${city}`} facilities={visible} sportId={sportId} /> : <div className="card-grid">
+            {visible.map((facility, index) => <FacilityCard key={facility.facility_id} facility={facility} index={index} sportId={sportId} />)}
           </div>
-        ) : (
+        ) : noCityMatches ? (
           <StatusPanel
-            title={city && list.length ? 'No facilities match this location' : 'No facilities are listed yet'}
-            message={city && list.length ? 'Choose a different city or browse all locations.' : undefined}
+            title="No facilities match this location"
+            message="Choose a different city or browse all locations."
           >
-            {city && list.length > 0 && (
-              <button className="button secondary" type="button" onClick={() => setFilter('city', '')}>Show all cities</button>
-            )}
+            <button className="button secondary" type="button" onClick={() => setFilter('city', '')}>Show all cities</button>
           </StatusPanel>
-        )}
+        ) : sportId !== undefined ? (
+          <StatusPanel
+            title={selectedSport ? `No facilities offer ${selectedSport.name.toLowerCase()} yet` : 'No facilities match this sport'}
+            message="Choose another sport to find a court."
+          >
+            {sport ? <Link className="button secondary" to="/sports">Explore sports</Link>
+              : <button className="button secondary" type="button" onClick={() => setFilter('sport_id', '')}>Show all sports</button>}
+          </StatusPanel>
+        ) : <StatusPanel title="No facilities are listed yet" />}
       </RequestStatus>
     </section>
   )

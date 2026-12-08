@@ -17,7 +17,7 @@ export default function Welcome() {
       />
       <div className="hero-copy">
         <h1 id="welcome-title">Your court.<br />Your people.<br /><span>Your game.</span></h1>
-        <p>Discover padel, tennis and badminton courts in Jordan.</p>
+        <p>Discover courts for racket sports in Jordan.</p>
         <div className="welcome-actions">
           <Link className="button primary" to="/facilities">Explore courts <span aria-hidden="true">→</span></Link>
           {status === 'signedOut' && <Link className="button secondary" to="/register">Create an account</Link>}

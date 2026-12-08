@@ -4,8 +4,9 @@ function get(path, signal) {
   return request(path, { signal, errorMessage: 'Could not load facility data.' })
 }
 
-export async function getFacilities(signal) {
-  const facilities = await get('/facilities/', signal)
+export async function getFacilities(signal, sportId) {
+  const search = sportId === undefined ? '' : '?' + new URLSearchParams({ sport_id: sportId })
+  const facilities = await get('/facilities/' + search, signal)
   if (!Array.isArray(facilities)) throw new Error('Invalid facility list.')
   return facilities
 }

@@ -1,12 +1,12 @@
 import React from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import useFacilities from '../api/useFacilities'
-import { FacilityPhoto } from '../components/FacilityCard'
+import { FacilityPhoto, facilityPath } from '../components/FacilityCard'
 import FacilityMap from '../components/FacilityMap'
 import RequestStatus from '../components/RequestStatus'
-import { useAuth } from '../auth/AuthProvider'
+import { parseSportId, sportCourtsPath } from '../components/sportPresentation'
 import useScrollReveal from '../motion/useScrollReveal'
-import { BookingSkeleton, FacilityDetailSkeleton } from '../components/Skeleton'
+import { FacilityDetailSkeleton } from '../components/Skeleton'
 
 function formatTime(value) {
   // FastAPI can serialize a MySQL TIME as seconds or as a clock string.
@@ -22,8 +22,7 @@ function formatTime(value) {
   return String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0')
 }
 
-function FacilityContent({ facility }) {
-  const { status } = useAuth()
+function FacilityContent({ facility, search }) {
   const location = useScrollReveal()
   const opening = formatTime(facility.opening_time)
   const closing = formatTime(facility.closing_time)
@@ -51,9 +50,9 @@ function FacilityContent({ facility }) {
               </div>
             </dl>
             <div className="booking-action">
-              <p id="booking-status">Online booking is currently unavailable.</p>
-              <Link className="button primary" to="book" aria-describedby="booking-status">
-                {status === 'signedOut' ? 'Sign in for booking details' : 'Booking information'} <span aria-hidden="true">→</span>
+              <p id="booking-status">Choose a court and plan your visit.</p>
+              <Link className="button primary" to={{ pathname: 'book', search }} aria-describedby="booking-status">
+                Book now <span aria-hidden="true">→</span>
               </Link>
             </div>
           </aside>
@@ -76,40 +75,30 @@ function FacilityContent({ facility }) {
   )
 }
 
-export function FacilityBooking() {
-  const { id } = useParams()
-  const facility = useFacilities(id)
-  const details = '/facilities/' + encodeURIComponent(id)
-
-  return (
-    <section className="state-page panel">
-      {facility.error?.status === 404 ? <h1>Facility not found</h1> : (
-        <RequestStatus {...facility} placeholder={<BookingSkeleton />}>
-          {facility.data && (
-            <>
-              <h1>Booking information</h1>
-              <p>Online booking for {facility.data.name} is currently unavailable.</p>
-            </>
-          )}
-        </RequestStatus>
-      )}
-      <Link className="button secondary action-back" to={details}>Back to facility</Link>
-    </section>
-  )
-}
-
 export default function FacilityDetails() {
   const { id } = useParams()
-  return <FacilityDetailsRequest key={id} id={id} />
+  const { search } = useLocation()
+  const rawSportId = new URLSearchParams(search).get('sport_id')
+  const sportId = parseSportId(rawSportId)
+  if (rawSportId !== null && sportId === undefined) {
+    return (
+      <section className="state-page panel">
+        <h1>Sport not found</h1>
+        <Link className="button secondary action-back" to={facilityPath(id)}>Back to facility</Link>
+      </section>
+    )
+  }
+  return <FacilityDetailsRequest key={id} id={id} sportId={sportId} search={search} />
 }
 
-function FacilityDetailsRequest({ id }) {
+function FacilityDetailsRequest({ id, sportId, search }) {
   const facility = useFacilities(id)
+  const directory = sportId === undefined ? '/facilities' : sportCourtsPath(sportId)
 
   return (
     <div className="detail-page">
       <nav className="breadcrumbs" aria-label="Breadcrumb">
-        <Link to="/facilities"><span aria-hidden="true">←</span> Explore courts</Link>
+        <Link to={directory}><span aria-hidden="true">←</span> Explore courts</Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">Facility details</span>
       </nav>
@@ -117,11 +106,11 @@ function FacilityDetailsRequest({ id }) {
         <section className="state-page panel">
           <h1>Facility not found</h1>
           <p>This facility may have been removed from the directory.</p>
-          <Link className="button secondary action-back" to="/facilities">Browse courts</Link>
+          <Link className="button secondary action-back" to={directory}>Browse courts</Link>
         </section>
       ) : (
         <RequestStatus {...facility} placeholder={<FacilityDetailSkeleton />}>
-          {facility.data && <FacilityContent facility={facility.data} />}
+          {facility.data && <FacilityContent facility={facility.data} search={search} />}
         </RequestStatus>
       )}
     </div>

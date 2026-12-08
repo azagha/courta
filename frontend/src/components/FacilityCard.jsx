@@ -17,8 +17,9 @@ const photoByName = new Map([
 
 const samplePhotos = ['tennis', 'naffa', 'badminton', 'court-backdrop']
 
-export function facilityPath(facility) {
-  return '/facilities/' + encodeURIComponent(facility.facility_id)
+export function facilityPath(facilityId, sportId) {
+  const path = '/facilities/' + encodeURIComponent(facilityId)
+  return sportId === undefined ? path : path + '?' + new URLSearchParams({ sport_id: sportId })
 }
 
 export function FacilityPhoto({ facility, eager = false }) {
@@ -45,7 +46,7 @@ export function FacilityPhoto({ facility, eager = false }) {
   )
 }
 
-export default function FacilityCard({ facility, index, mapAction }) {
+export default function FacilityCard({ facility, index, mapAction, sportId }) {
   return (
     <MotionCard className="facility-card" surfaceClassName="panel" index={index}>
       <FacilityPhoto facility={facility} />
@@ -54,7 +55,7 @@ export default function FacilityCard({ facility, index, mapAction }) {
         {facility.city && <p className="with-location"><span className="location-pin" aria-hidden="true" />{facility.city}</p>}
         <Link
           className="facility-card-link"
-          to={facilityPath(facility)}
+          to={facilityPath(facility.facility_id, sportId)}
           aria-label={'View facility: ' + facility.name}
         >
           View facility <span className="motion-arrow" aria-hidden="true">→</span>

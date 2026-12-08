@@ -7,6 +7,7 @@ import { AuthProvider } from './auth/AuthProvider'
 import './styles.css'
 import './motion/motion.css'
 import './features.css'
+import './pages/reservation.css'
 
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>

@@ -5,7 +5,9 @@ import RequireAuth, { returnDestination } from './auth/RequireAuth'
 import AccountAccess from './pages/AccountAccess'
 import Home from './pages/Home'
 import Explore from './pages/Explore'
-import FacilityDetails, { FacilityBooking } from './pages/FacilityDetails'
+import ExploreSports, { SportCourts } from './pages/ExploreSports'
+import FacilityDetails from './pages/FacilityDetails'
+import FacilityBooking from './pages/FacilityBooking'
 import Profile from './pages/Profile'
 import Welcome from './pages/Welcome'
 import CourtaIntro, { claimIntro } from './motion/CourtaIntro'
@@ -21,6 +23,7 @@ function SiteHeader() {
       <nav aria-label="Main navigation">
         <NavLink to="/" end>Home</NavLink>
         <NavLink to="/facilities">Explore courts</NavLink>
+        <NavLink to="/sports">Explore sports</NavLink>
       </nav>
       <div className="header-account">
         {status === 'signedOut' && <Link className="button primary" to="/login" state={state}>Sign in</Link>}
@@ -112,6 +115,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home introActive={waitingForIntro} />} />
           <Route path="/welcome" element={<Welcome />} />
+          <Route path="/sports" element={<ExploreSports />} />
+          <Route path="/sports/:sportId/courts" element={<SportCourts />} />
           <Route path="/facilities" element={<Explore />} />
           <Route path="/facilities/:id" element={<FacilityDetails />} />
           <Route path="/login" element={<AccountAccess key="login" signingUp={false} />} />

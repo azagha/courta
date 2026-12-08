@@ -44,7 +44,7 @@ export default function Home({ introActive }) {
             <span className="hero-line">{signedIn ? (firstName ? 'Welcome back,' : 'Welcome back.') : 'Find your court.'}</span>{' '}
             <span className="hero-line">{firstName ? `${firstName}.` : 'Own your game.'}</span>
           </h1>
-          <p>{signedIn ? 'Your next match awaits.' : 'Explore padel, tennis and badminton courts across Jordan.'}</p>
+          <p>{signedIn ? 'Your next match awaits.' : 'Explore racket sports facilities across Jordan.'}</p>
         </div>
       </section>
       <form className={`hero-action panel ${entrance}`} onSubmit={explore} aria-label="Find courts by location">

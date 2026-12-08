@@ -29,21 +29,21 @@ function FocusCourt({ position }) {
   return null
 }
 
-function DiscoveryPreview({ facility, onClose, previewRef }) {
+function DiscoveryPreview({ facility, onClose, previewRef, sportId }) {
   return (
     <section className="discovery-preview panel" aria-label="Selected court" tabIndex={-1} ref={previewRef}>
       <FacilityPhoto facility={facility} />
       <div className="discovery-preview-copy">
         <h3>{facility.name}</h3>
         {facility.city && <p>{facility.city}</p>}
-        <Link to={facilityPath(facility)} className="button primary">View court <span className="motion-arrow" aria-hidden="true">→</span></Link>
+        <Link to={facilityPath(facility.facility_id, sportId)} className="button primary">View court <span className="motion-arrow" aria-hidden="true">→</span></Link>
       </div>
       <button type="button" className="discovery-preview-close" aria-label="Close court preview" onClick={onClose}>×</button>
     </section>
   )
 }
 
-export default function DiscoveryMap({ facilities }) {
+export default function DiscoveryMap({ facilities, sportId }) {
   const [pointerId, setPointerId] = useState(null)
   const [focusId, setFocusId] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
@@ -88,7 +88,7 @@ export default function DiscoveryMap({ facilities }) {
               })}
             </CourtMap>
             <p className="visually-hidden" role="status">{selected ? `${selected.facility.name} selected on the map.` : ''}</p>
-            {selected && <DiscoveryPreview facility={selected.facility} onClose={closePreview} previewRef={preview} />}
+            {selected && <DiscoveryPreview facility={selected.facility} onClose={closePreview} previewRef={preview} sportId={sportId} />}
           </>
         ) : (
           <div className="discovery-map-empty">
@@ -107,7 +107,7 @@ export default function DiscoveryMap({ facilities }) {
               onFocus={() => setFocusId(id)} onBlur={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget)) setFocusId(null)
               }}>
-              <FacilityCard facility={facility} index={index} mapAction={locations.has(id) ? (
+              <FacilityCard facility={facility} index={index} sportId={sportId} mapAction={locations.has(id) ? (
                 <button type="button" className="discovery-locate" onClick={(event) => selectCourt(id, event.currentTarget)}
                   aria-label={`Show ${facility.name} on map`}>
                   <span className="location-pin" aria-hidden="true" /> Show on map

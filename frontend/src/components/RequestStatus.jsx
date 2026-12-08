@@ -13,13 +13,16 @@ export function StatusPanel({ title, message, children, error = false }) {
   )
 }
 
-export default function RequestStatus({ loading, error, retry, children, placeholder }) {
+export default function RequestStatus({
+  loading, error, retry, children, placeholder,
+  loadingMessage = 'Finding your court…', errorTitle = 'We couldn’t load the facilities',
+}) {
   if (loading) {
-    return placeholder ?? <LoadingStatus>Finding your court…</LoadingStatus>
+    return placeholder ?? <LoadingStatus>{loadingMessage}</LoadingStatus>
   }
   if (error) {
     return (
-      <StatusPanel title="We couldn’t load the facilities" message="Check your connection and try again." error>
+      <StatusPanel title={errorTitle} message="Check your connection and try again." error>
         <button className="button secondary" type="button" onClick={retry}>Try again</button>
       </StatusPanel>
     )
