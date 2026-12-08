@@ -123,3 +123,25 @@ def delete_facility(facility_id):
     connection.close()
 
     return deleted_rows > 0
+
+
+def get_facilities_by_sport(sport_id: int):
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute(
+            """
+            SELECT DISTINCT f.*
+            FROM facilities f
+            JOIN courts c ON f.facility_id = c.facility_id
+            WHERE c.sport_id = %s
+            AND c.is_active = 1
+            """,
+            (sport_id,)
+        )
+        return cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()

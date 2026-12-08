@@ -11,10 +11,8 @@ from app.services.facility_service import (
 router = APIRouter(prefix="/facilities", tags=["Facilities"])
 
 @router.get("/")
-def read_facilities():
-    facilities = get_facilities()
-
-    return facilities
+def read_facilities(sport_id: int | None = None):
+    return get_facilities(sport_id)
 
 @router.get("/{facility_id}")
 def read_facility(facility_id: int):
