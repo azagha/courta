@@ -10,6 +10,7 @@ class FacilityCreate(BaseModel):
     longitude: Decimal | None = Field(default=None, ge=-180, le=180)
     opening_time: time
     closing_time: time
+    group_id: int = Field(gt=0)
 
 class FacilityUpdate(BaseModel):
     name: str = Field(max_length=50)
@@ -19,3 +20,4 @@ class FacilityUpdate(BaseModel):
     longitude: Decimal | None = Field(default=None, ge=-180, le=180)
     opening_time: time
     closing_time: time   
+    group_id: int = Field(gt=0)

@@ -33,8 +33,8 @@ def create_facility(facility):
 
     query = """
         INSERT INTO facilities
-        (name, description, city, latitude, longitude, opening_time, closing_time)
-        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        (name, description, city, latitude, longitude, opening_time, closing_time, group_id)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
     """
 
     values = (
@@ -44,18 +44,19 @@ def create_facility(facility):
         data["latitude"],
         data["longitude"],
         data["opening_time"],
-        data["closing_time"]
+        data["closing_time"],
+        data["group_id"]
     )
 
-    cursor.execute(query, values)
-    connection.commit()
+    try:
+        cursor.execute(query, values)
+        connection.commit()
+        return cursor.lastrowid
+    
+    finally:
+        cursor.close()
+        connection.close()
 
-    facility_id = cursor.lastrowid
-
-    cursor.close()
-    connection.close()
-
-    return facility_id
 
 def update_facility(facility_id, facility):
     connection = get_db_connection()
@@ -71,7 +72,8 @@ def update_facility(facility_id, facility):
             latitude = %s,
             longitude = %s,
             opening_time = %s,
-            closing_time = %s
+            closing_time = %s,
+            group_id = %s
         WHERE facility_id = %s
     """
 
@@ -83,26 +85,27 @@ def update_facility(facility_id, facility):
         data["longitude"],
         data["opening_time"],
         data["closing_time"],
+        data["group_id"],
         facility_id
     )
 
-    cursor.execute(query, values)
-    connection.commit()
+    try:
+        cursor.execute(query, values)
+        connection.commit()
 
-    updated_rows = cursor.rowcount
-    if updated_rows == 0:
-        cursor.execute(
-            "SELECT facility_id FROM facilities WHERE facility_id = %s",
-            (facility_id,)
-        )
-        facility_exists = cursor.fetchone() is not None
-    else:
-        facility_exists = True
-    
+        updated_rows = cursor.rowcount
+        if updated_rows == 0:
+            cursor.execute(
+                "SELECT facility_id FROM facilities WHERE facility_id = %s",
+                (facility_id,)
+            )
+            return cursor.fetchone() is not None
 
-    cursor.close()
-    connection.close()
-    return facility_exists
+        return True
+        
+    finally:
+        cursor.close()
+        connection.close()
     
 def delete_facility(facility_id):
     connection = get_db_connection()
